@@ -1,0 +1,24 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AgendaPro — agendamento comercial</title><meta name="description" content="Front-end de agendamento com horários, serviços e lista de reservas salva no navegador."><style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:linear-gradient(135deg,#eef2ff,#fdf2f8);color:#111827;min-height:100vh}.wrap{max-width:1080px;margin:auto;padding:24px}h1{font-size:clamp(2.2rem,6vw,4rem);margin:10px 0}h1 span{color:#7c3aed}.sub{color:#475569}.grid{display:grid;grid-template-columns:1fr 1.2fr;gap:18px}.card{background:#ffffffd9;backdrop-filter:blur(8px);border:1px solid #fff;border-radius:22px;padding:21px;box-shadow:0 16px 45px #312e8120}label{font-weight:800;font-size:.9rem}input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:12px;margin:5px 0 13px;font:inherit}.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 16px}.slot{background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;border-radius:999px;padding:10px;font-weight:850;cursor:pointer}.slot.selected{background:#7c3aed;color:#fff}.slot:disabled{opacity:.35;cursor:not-allowed;text-decoration:line-through}button.main{width:100%;border:0;border-radius:999px;padding:14px;background:#7c3aed;color:#fff;font-weight:900;cursor:pointer}.booking{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #e5e7eb}.booking small{color:#64748b}.cancel{background:#fee2e2;color:#991b1b;border:0;border-radius:999px;padding:8px 12px;font-weight:800;cursor:pointer}.msg{font-weight:850;color:#047857}@media(max-width:820px){.grid{grid-template-columns:1fr}.slots{grid-template-columns:repeat(3,1fr)}}
+</style></head><body><main class="wrap"><p>✦ Ferramenta comercial demonstrativa</p><h1>Agenda<span>Pro</span></h1><p class="sub">Agendamento simples para salões, clínicas, consultorias e prestadores de serviço.</p>
+<div class="grid"><section class="card"><h2>Novo agendamento</h2>
+<label>Nome do cliente<input id="name" placeholder="Ex.: Maria Exemplo"></label>
+<label>Serviço<select id="service"><option>Consulta inicial · 45 min</option><option>Atendimento completo · 1h30</option><option>Retorno · 30 min</option><option>Reunião online · 1h</option></select></label>
+<label>Data<input id="date" type="date"></label><label>Horário</label><div class="slots" id="slots"></div>
+<button class="main" id="book">Confirmar agendamento</button><p class="msg" id="msg"></p></section>
+<section class="card"><h2>Reservas</h2><label>Buscar<input id="search" placeholder="Nome, serviço ou data"></label><div id="list"></div></section></div></main>
+<script>
+const $=id=>document.getElementById(id),times=['08:00','09:00','10:00','11:00','13:00','14:00','15:00','16:00','17:00','18:00'];let selected='';
+let bookings=JSON.parse(localStorage.getItem('agendapro-bookings')||'[]');
+const today=new Date().toISOString().slice(0,10);$('date').min=today;$('date').value=today;
+function save(){localStorage.setItem('agendapro-bookings',JSON.stringify(bookings))}
+function renderSlots(){selected='';$('slots').innerHTML=times.map(t=>{const busy=bookings.some(b=>b.date===$('date').value&&b.time===t);return `<button class="slot" data-t="${t}" ${busy?'disabled':''}>${t}</button>`}).join('');
+document.querySelectorAll('.slot').forEach(s=>s.onclick=()=>{selected=s.dataset.t;document.querySelectorAll('.slot').forEach(x=>x.classList.toggle('selected',x===s))})}
+function renderList(){const q=$('search').value.toLowerCase();const rows=bookings.filter(b=>JSON.stringify(b).toLowerCase().includes(q)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+$('list').innerHTML=rows.length?rows.map(b=>`<div class="booking"><div><b>${b.name}</b><br>${b.service}<br><small>${b.date.split('-').reverse().join('/')} às ${b.time}</small></div><button class="cancel" data-id="${b.id}">Cancelar</button></div>`).join(''):'<p>Nenhuma reserva encontrada.</p>';
+document.querySelectorAll('.cancel').forEach(btn=>btn.onclick=()=>{bookings=bookings.filter(b=>b.id!=btn.dataset.id);save();renderSlots();renderList()})}
+$('date').onchange=renderSlots;$('search').oninput=renderList;
+$('book').onclick=()=>{if(!$('name').value.trim()||!selected){$('msg').textContent='Informe o nome e escolha um horário livre.';return}
+bookings.push({id:Date.now(),name:$('name').value.trim(),service:$('service').value,date:$('date').value,time:selected});save();$('msg').textContent='Agendamento confirmado!';$('name').value='';renderSlots();renderList()};
+renderSlots();renderList();
+</script></body></html>
